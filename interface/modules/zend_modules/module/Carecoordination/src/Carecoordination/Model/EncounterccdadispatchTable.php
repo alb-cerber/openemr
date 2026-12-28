@@ -1607,7 +1607,13 @@ class EncounterccdadispatchTable
         $problem_lists = '';
         $query = "select l.*, author.id AS provenance_updated_by, lo.title as observation, lo.codes as observation_code, l.diagnosis AS code
     from lists AS l
-    left join users author ON l.user = author.username
+    LEFT JOIN (
+        SELECT username, MIN(id) AS id
+        FROM users
+        WHERE username REGEXP '[^[:space:]]'
+        GROUP BY username
+        HAVING COUNT(*) = 1
+    ) author ON l.user = author.username
     left join list_options as lo on lo.option_id = l.outcome AND lo.list_id = ?
     where l.type = ? and l.pid = ? AND l.outcome != ?"; // patched out /* AND l.id NOT IN(SELECT list_id FROM issue_encounter WHERE pid = ?)*/
         $res = QueryUtils::fetchRecords($query, ['outcome', 'medical_problem', $pid, 1]);
