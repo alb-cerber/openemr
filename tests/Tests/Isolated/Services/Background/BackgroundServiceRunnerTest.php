@@ -194,6 +194,24 @@ final class BackgroundServiceRunnerTest extends TestCase
         $this->assertSame(['svc1', 'svc2'], $spawner->spawnedNames);
     }
 
+    public function testRunAllAvoidsBootstrappingFutureServicesAndPreservesOrder(): void
+    {
+        $spawner = new RecordingSpawner(['due' => 'executed']);
+        $runner = new BackgroundServiceRunnerStub(
+            services: [self::makeService('later'), self::makeService('due'), self::makeService('last')],
+            spawner: $spawner,
+        );
+        $runner->futureServices = ['later', 'last'];
+
+        $this->assertSame([
+            ['name' => 'later', 'status' => 'not_due'],
+            ['name' => 'due', 'status' => 'executed'],
+            ['name' => 'last', 'status' => 'not_due'],
+        ], $runner->run());
+        $this->assertSame(['due'], $spawner->spawnedNames);
+        $this->assertSame(1, $runner->orchestratorLockReleases);
+    }
+
     public function testRunAllContinuesAfterSpawnerReportsError(): void
     {
         // Regression guard for GH #11794: a service whose subprocess
@@ -487,6 +505,9 @@ class BackgroundServiceRunnerStub extends BackgroundServiceRunner
     /** @var list<string> */
     public array $releasedLocks = [];
 
+    /** @var list<string> */
+    public array $futureServices = [];
+
     public int $orchestratorLockAcquires = 0;
 
     public int $orchestratorLockReleases = 0;
@@ -510,6 +531,11 @@ class BackgroundServiceRunnerStub extends BackgroundServiceRunner
         ?LoggerInterface $logger = null,
     ) {
         parent::__construct($logger ?? new NullLogger(), $spawner);
+    }
+
+    protected function isScheduledLater(string $name): bool
+    {
+        return in_array($name, $this->futureServices, true);
     }
 
     protected function getServices(?string $serviceName, bool $force): array
