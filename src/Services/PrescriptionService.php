@@ -329,12 +329,15 @@ class PrescriptionService extends BaseService
                     (
                         -- Missing or shared usernames cannot identify a practitioner.
                         -- Keep the issue, but only attach an unambiguous account.
-                        SELECT username, MIN(id) AS id
+                        SELECT
+                            username,
+                            MIN(id) AS id
                         FROM users
                         WHERE username REGEXP '[^[:space:]]'
                         GROUP BY username
                         HAVING COUNT(*) = 1
-                    ) issue_authors ON issue_authors.username = lists.user
+                    ) issue_authors
+                    ON issue_authors.username = lists.user
                 LEFT JOIN
                     lists_medication ON lists_medication.list_id = lists.id
                 LEFT JOIN
