@@ -65,8 +65,8 @@ final class PatientSelectorEmptyResultTest extends TestCase
             self::assertContains($globals->get('PATIENT_INC_COUNT'), [0, '0']);
 
             $firstPage = $search($match, 1);
-            self::assertIsArray($firstPage);
             self::assertCount(1, $firstPage);
+            self::assertContains($firstPage[0]['pid'], [1, '1']);
             self::assertSame([], $search($match, 1, 1));
             self::assertContains($globals->get('PATIENT_INC_COUNT'), [1, '1']);
 
