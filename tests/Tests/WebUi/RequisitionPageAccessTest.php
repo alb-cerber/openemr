@@ -184,6 +184,41 @@ final class RequisitionPageAccessTest extends TestCase
         ];
     }
 
+    #[Test]
+    public function reportIncludesOrdersThroughTheLastDayAndStopsAtTheNextMidnight(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $lab = $this->addLab($admin, $token, 'Clarity');
+        $this->addPatient($admin, $token);
+        $this->addEncounter($admin, $token, 'normal');
+        $dates = ['2024-02-29 00:00:00', '2024-02-29 23:59:59', '2024-03-01 00:00:00'];
+        foreach ($dates as $date) {
+            $admin->post($this->baseUrl . self::ORDER_FORM, [
+                'form_params' => [
+                    'bn_save' => 'Save',
+                    'form_date_ordered' => $date,
+                    'form_date_collected' => $date,
+                ] + $this->orderFields($token, $lab),
+            ]);
+        }
+
+        // First verify that the next day's order exists, then narrow the same report.
+        foreach (['2024-03-01' => $dates, '2024-02-29' => array_slice($dates, 0, 2)] as $through => $expected) {
+            $response = $admin->post($this->baseUrl . '/interface/orders/list_reports.php', ['form_params' => [
+                'csrf_token_form' => $token,
+                'form_refresh' => 'Filter',
+                'form_lab_search' => $lab,
+                'form_reviewed' => '1',
+                'form_from_date' => '2024-02-29',
+                'form_to_date' => $through,
+            ]]);
+            $report = new Crawler((string)$response->getBody());
+            $this->assertSame($expected, $report->filter('tr.detail a[href^="javascript:openResults("]')->each(
+                static fn(Crawler $link): string => $link->text()
+            ));
+        }
+    }
+
     /**
      * Signs in and opens the patient's encounter.
      */
