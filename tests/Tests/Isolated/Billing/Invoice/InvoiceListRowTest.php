@@ -23,20 +23,19 @@ final class InvoiceListRowTest extends TestCase
 {
     public function testPaidUpInvoiceSkipsCoverageLookupUnlessTheSearchNeedsIt(): void
     {
-        $calls = 0;
-        $lookup = static function () use (&$calls): int {
-            ++$calls;
-            return 0;
+        $unexpected = static function (): never {
+            self::fail('An excluded row should not fetch coverage');
         };
         $row = ['charges' => '12.00', 'payments' => '12.00'];
-        self::assertNull(InvoiceListRow::fromQueryRow($row, $lookup, InvoiceCategory::Open));
-        self::assertSame(0, $calls);
-        self::assertNotNull(InvoiceListRow::fromQueryRow($row, $lookup, InvoiceCategory::All));
-        self::assertSame(1, $calls);
-        self::assertNotNull(InvoiceListRow::fromQueryRow($row, $lookup, InvoiceCategory::Open, fromEra: true));
-        self::assertSame(2, $calls);
-        self::assertNull(InvoiceListRow::fromQueryRow($row, $lookup, InvoiceCategory::All, onlyWithDebt: true));
-        self::assertSame(2, $calls);
+        self::assertNull(InvoiceListRow::fromQueryRow($row, $unexpected, InvoiceCategory::Open));
+        self::assertNull(InvoiceListRow::fromQueryRow($row, $unexpected, InvoiceCategory::All, onlyWithDebt: true));
+
+        $listed = InvoiceListRow::fromQueryRow($row, static fn (): int => 1, InvoiceCategory::All);
+        self::assertNotNull($listed);
+        self::assertSame(-1, $listed->dunCount);
+        $era = InvoiceListRow::fromQueryRow($row, static fn (): int => 2, InvoiceCategory::Open, fromEra: true);
+        self::assertNotNull($era);
+        self::assertSame(-2, $era->dunCount);
     }
 
     public function testTheBalanceNetsCopaysPaymentsAndAdjustments(): void
