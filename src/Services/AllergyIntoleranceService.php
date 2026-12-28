@@ -85,6 +85,14 @@ class AllergyIntoleranceService extends BaseService
             ,users.username
             ,users.facility AS organization
             FROM users
+            -- Address Book contacts can share an empty username. Only a unique login identifies an author.
+            WHERE users.id IN (
+                SELECT MIN(id)
+                FROM users
+                WHERE username REGEXP '[^[:space:]]'
+                GROUP BY username
+                HAVING COUNT(*) = 1
+            )
         ) practitioners ON practitioners.username = lists.user
         LEFT JOIN (
             select
