@@ -2124,7 +2124,19 @@ function set_plan_activity_patient($plan, $type, $setting, $patient_id): void
 function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = false, $plan = '', $user = ''): array
 {
 
-    if ($configurableOnly) {
+    $chartAlert = !empty($patient_id) && in_array($type, ['active_alert', 'passive_alert'], true);
+    if ($chartAlert) {
+        // Keep enabled defaults and any rule a patient override could enable.
+        // Let the existing permission checks and flag merge decide the final list.
+        $flag = $type === 'active_alert' ? 'active_alert_flag' : 'passive_alert_flag';
+        $query = "SELECT r.* FROM clinical_rules r WHERE r.pid = 0
+            AND (r.$flag = 1 OR EXISTS (SELECT 1 FROM clinical_rules custom
+                WHERE custom.id = r.id AND custom.pid = ? AND custom.$flag = 1))";
+        if ($configurableOnly) {
+            $query .= ' AND r.cqm_flag != 1 AND r.amc_flag != 1';
+        }
+        $sql = sqlStatementCdrEngine($query . ' ORDER BY r.id', [$patient_id]);
+    } elseif ($configurableOnly) {
         // Collect all default, configurable (per patient) rules into an array
         //   (ie. ignore the cqm and amc rules)
         $sql = sqlStatementCdrEngine("SELECT * FROM `clinical_rules` WHERE `pid`=0 AND `cqm_flag` !=1 AND `amc_flag` !=1 ORDER BY `id`");
@@ -2135,6 +2147,15 @@ function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = fa
 
     $returnArray = [];
     for ($iter = 0; $row = sqlFetchArray($sql); $iter++) {
+        if ($chartAlert) {
+            // A parameterized read can return integer flags. Preserve the string
+            // values of the unbound defaults for the existing null/zero merge.
+            foreach ($row as $column => $value) {
+                if (is_int($value)) {
+                    $row[$column] = (string) $value;
+                }
+            }
+        }
         $returnArray[] = $row;
     }
 
