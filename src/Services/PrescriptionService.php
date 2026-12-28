@@ -149,11 +149,15 @@ class PrescriptionService extends BaseService
      * Returns the base SQL for prescription queries (UNION of prescriptions + lists tables
      * with all JOINs). Callers append WHERE clauses as needed.
      */
-    private function getBaseSql(): string
+    private function getBaseSql(bool $singleRecord = false): string
     {
         // order comes from our MedicationRequest intent value set, since we are only reporting on completed prescriptions
         // we will put the intent down as 'order' @see http://hl7.org/fhir/R4/valueset-medicationrequest-intent.html
-        return <<<'SQL'
+        // Some plans materialize the entire medication history before applying an
+        // outer UUID condition. Bind the same UUID in both branches for a single read.
+        $prescriptionFilter = $singleRecord ? 'WHERE prescriptions.uuid = ?' : '';
+        $issueFilter = $singleRecord ? 'AND lists.uuid = ?' : '';
+        return <<<SQL
             SELECT
                 combined_prescriptions.uuid,
                 combined_prescriptions.source_table,
@@ -274,6 +278,7 @@ class PrescriptionService extends BaseService
                         reporting_source_record_id
                     FROM lists_medication
                 ) meds ON prescriptions.id = meds.meds_prescription_id
+                {$prescriptionFilter}
                 UNION
                 SELECT
                     lists.uuid,
@@ -346,6 +351,7 @@ class PrescriptionService extends BaseService
                 WHERE
                     type = 'medication'
                     AND lists_medication.prescription_id IS NULL
+                    {$issueFilter}
             ) combined_prescriptions
             LEFT JOIN
                 (
@@ -520,9 +526,9 @@ class PrescriptionService extends BaseService
         // Can't use getAll(['_id' => $uuid]) because FhirSearchWhereClauseBuilder
         // generates `WHERE _id = ?` which fails on the UNION subquery. Filter by
         // the actual column name directly.
-        $sql = $this->getBaseSql() . " WHERE combined_prescriptions.uuid = ?";
+        $sql = $this->getBaseSql(singleRecord: true) . " WHERE combined_prescriptions.uuid = ?";
         $uuidBytes = UuidRegistry::uuidToBytes($uuid);
-        $statementResults = QueryUtils::sqlStatementThrowException($sql, [$uuidBytes]);
+        $statementResults = QueryUtils::sqlStatementThrowException($sql, [$uuidBytes, $uuidBytes, $uuidBytes]);
 
         while ($row = QueryUtils::fetchArrayFromResultSet($statementResults)) {
             $record = $this->createResultRecordFromDatabaseResult($row);
