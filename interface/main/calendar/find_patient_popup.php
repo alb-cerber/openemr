@@ -238,7 +238,7 @@ if ($searchby !== '' && $searchparm !== '') {
         <?php elseif (count($result) >= 100) : ?>
             <div id="searchstatus" class="alert alert-danger rounded-0"><?php echo xlt('More than 100 records found. Please narrow your search criteria.'); ?></div>
         <?php else : ?>
-            <div id="searchstatus" class="alert alert-success rounded-0"><?php echo text(count($result)) . ' '; ?><?php echo xlt('records found.'); ?></div>
+            <div id="searchstatus" class="alert alert-success rounded-0"><?php echo text((string) count($result)) . ' '; ?><?php echo xlt('records found.'); ?></div>
         <?php endif; ?>
 
             <table class="table table-sm">

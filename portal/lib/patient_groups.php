@@ -302,7 +302,7 @@ if (!isset($_GET['render_group_assignments'])) {
                     <?php elseif (count($result) >= 1000) : ?>
                         <div id="searchstatus" class="alert alert-danger m-1 p-1 rounded-0"><?php echo xlt('More than 1000 records found. Please narrow your search criteria.'); ?></div>
                     <?php else : ?>
-                        <div id="searchstatus" class="alert alert-success m-1 p-1 rounded-0"><?php echo text(count($result)) . ' '; ?><?php echo xlt('records found.'); ?></div>
+                        <div id="searchstatus" class="alert alert-success m-1 p-1 rounded-0"><?php echo text((string) count($result)) . ' '; ?><?php echo xlt('records found.'); ?></div>
                     <?php endif; ?>
                     <ul id='searchResults' class='list-group mx-1'>
                         <?php
