@@ -2025,24 +2025,16 @@ class Claim
     public function otherPayerClaimControlNumber($ins = 1): string
     {
         $level = $this->payerLevel($ins);
-        if ($level < 1) {
+        $payerId = $this->payerCompanyId($ins);
+        if ($level < 1 || $payerId < 1 || !is_numeric($this->pid) || !is_numeric($this->encounter_id)) {
             return '';
         }
 
-        $row = QueryUtils::querySingleRow(
-            "SELECT payer_claim_number FROM ar_activity WHERE " .
-            "pid = ? AND encounter = ? AND payer_type = ? AND " .
-            "payer_claim_number IS NOT NULL AND payer_claim_number != '' AND " .
-            "deleted IS NULL " .
-            "ORDER BY post_time DESC, sequence_no DESC LIMIT 1",
-            [$this->pid, $this->encounter_id, $level]
+        // Apply the same company check as for the destination payer. A posting
+        // with no identified company remains eligible at the specified level.
+        return $this->x12Clean(
+            PayerClaimNumber::latestFrom((int) $this->pid, (int) $this->encounter_id, $level, $payerId)
         );
-
-        $icn = (is_array($row) && is_string($row['payer_claim_number'] ?? null))
-            ? $row['payer_claim_number']
-            : '';
-
-        return $this->x12Clean(trim($icn));
     }
 
     /**
