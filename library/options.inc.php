@@ -2338,9 +2338,13 @@ function generate_display_field($frow, $currvalue): string
     $field_id   = $frow['field_id'] ?? null;
     $list_id    = $frow['list_id'];
     $backup_list = $frow['list_backup_id'] ?? null;
-    $show_unchecked_arr = [];
-    getLayoutProperties($frow['form_id'] ?? null, $show_unchecked_arr, 'grp_unchecked', "1");
-    $show_unchecked = strval($show_unchecked_arr['']['grp_unchecked'] ?? null) != "0";
+    // Only radio groups and lists of checkboxes display unchecked options.
+    $show_unchecked = true;
+    if ($data_type == 27 || ($data_type == 21 && $list_id)) {
+        $show_unchecked_arr = [];
+        getLayoutProperties($frow['form_id'] ?? null, $show_unchecked_arr, 'grp_unchecked', "1");
+        $show_unchecked = strval($show_unchecked_arr['']['grp_unchecked'] ?? null) != "0";
+    }
 
     $s = '';
 
