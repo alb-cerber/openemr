@@ -2124,7 +2124,7 @@ function set_plan_activity_patient($plan, $type, $setting, $patient_id): void
 function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = false, $plan = '', $user = ''): array
 {
 
-    $chartAlert = !empty($patient_id) && in_array($type, ['active_alert', 'passive_alert'], true);
+    $chartAlert = (int) $patient_id > 0 && in_array($type, ['active_alert', 'passive_alert'], true);
     if ($chartAlert) {
         // Keep enabled defaults and any rule a patient override could enable.
         // Let the existing permission checks and flag merge decide the final list.
