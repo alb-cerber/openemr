@@ -213,7 +213,7 @@ final class RequisitionPageAccessTest extends TestCase
                 'form_to_date' => $through,
             ]]);
             $report = new Crawler((string)$response->getBody());
-            $this->assertSame($expected, $report->filter('tr.detail a[href^="javascript:openResults("]')->each(
+            $this->assertSame($expected, $report->filterXPath('//tr[@class="detail"]//a[starts-with(@href, "javascript:openResults(")]')->each(
                 static fn(Crawler $link): string => $link->text()
             ));
         }
