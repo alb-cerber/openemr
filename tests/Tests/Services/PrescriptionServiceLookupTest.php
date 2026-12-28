@@ -20,18 +20,17 @@ final class PrescriptionServiceLookupTest extends TestCase
 {
     public function testReadbackPreservesBothSourcesAndMedicationLinks(): void
     {
-        $pid = random_int(900_000_000, 999_999_999);
-        $patient = Uuid::uuid4();
-        $order = Uuid::uuid4();
-        $issue = Uuid::uuid4();
-        $linked = Uuid::uuid4();
-        $first = Uuid::uuid4();
-        $second = Uuid::uuid4();
-        $encounter = random_int(900_000_000, 999_999_998);
-        $service = new PrescriptionService();
+        QueryUtils::inTransaction(static function (): void {
+            $pid = random_int(900_000_000, 999_999_999);
+            $patient = Uuid::uuid4();
+            $order = Uuid::uuid4();
+            $issue = Uuid::uuid4();
+            $linked = Uuid::uuid4();
+            $first = Uuid::uuid4();
+            $second = Uuid::uuid4();
+            $encounter = random_int(900_000_000, 999_999_998);
+            $service = new PrescriptionService();
 
-        QueryUtils::startTransaction();
-        try {
             QueryUtils::sqlStatementThrowException(
                 'INSERT INTO patient_data (pid, uuid) VALUES (?, ?)',
                 [$pid, $patient->getBytes()]
@@ -93,8 +92,13 @@ final class PrescriptionServiceLookupTest extends TestCase
                 self::assertIsString($row['uuid']);
                 self::assertSame([$row], $service->getOne($row['uuid'])->getData());
             }
-        } finally {
-            QueryUtils::rollbackTransaction();
-        }
+
+            QueryUtils::sqlStatementThrowException('DELETE FROM issue_encounter WHERE list_id = ? AND pid = ?', [$issueId, $pid]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE uuid IN (?, ?)', [$first->getBytes(), $second->getBytes()]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM lists_medication WHERE list_id = ? AND prescription_id = ?', [$linkedId, $orderId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM lists WHERE id IN (?, ?)', [$linkedId, $issueId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM prescriptions WHERE uuid = ?', [$order->getBytes()]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE uuid = ?', [$patient->getBytes()]);
+        });
     }
 }
