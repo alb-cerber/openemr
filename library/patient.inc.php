@@ -672,7 +672,10 @@ function getPatientId($pid = "%", $given = "pid, id, lname, fname, mname, provid
 
 // To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
 // it needs to be escaped via whitelisting prior to using this function.
-function getByPatientDemographics($searchTerm = "%", $given = "pid, id, lname, fname, mname, providerID, DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0")
+/**
+ * @return mixed[]
+ */
+function getByPatientDemographics($searchTerm = "%", $given = "pid, id, lname, fname, mname, providerID, DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0"): array
 {
     $layoutCols = sqlStatement(
         "SELECT field_id FROM layout_options WHERE form_id = 'DEM' AND field_id not like ? AND uor != 0",
@@ -718,6 +721,9 @@ function getByPatientDemographics($searchTerm = "%", $given = "pid, id, lname, f
 
 // To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
 // it needs to be escaped via whitelisting prior to using this function.
+/**
+ * @return mixed[]
+ */
 function getByPatientDemographicsFilter(
     $searchFields,
     $searchTerm = "%",
@@ -726,7 +732,7 @@ function getByPatientDemographicsFilter(
     $limit = "all",
     $start = "0",
     $search_service_code = ''
-) {
+): array {
 
     $layoutCols = explode('~', (string) $searchFields);
     $sqlBindArray = [];
@@ -922,7 +928,10 @@ function getPatientNameFirstLast($pid): string
 /* find patient data by DOB */
 // To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
 // it needs to be escaped via whitelisting prior to using this function.
-function getPatientDOB($DOB = "%", $given = "pid, id, lname, fname, mname", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0")
+/**
+ * @return mixed[]
+ */
+function getPatientDOB($DOB = "%", $given = "pid, id, lname, fname, mname", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0"): array
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $sqlBindArray = [];
@@ -960,7 +969,10 @@ function getPatientDOB($DOB = "%", $given = "pid, id, lname, fname, mname", $ord
 /* find patient data by SSN */
 // To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
 // it needs to be escaped via whitelisting prior to using this function.
-function getPatientSSN($ss = "%", $given = "pid, id, lname, fname, mname, providerID", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0")
+/**
+ * @return mixed[]
+ */
+function getPatientSSN($ss = "%", $given = "pid, id, lname, fname, mname, providerID", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0"): array
 {
     $sqlBindArray = [];
     $where = "ss LIKE ?";
@@ -986,7 +998,10 @@ function getPatientSSN($ss = "%", $given = "pid, id, lname, fname, mname, provid
 // (CHEMED) Search by phone number
 // To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
 // it needs to be escaped via whitelisting prior to using this function.
-function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, providerID", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0")
+/**
+ * @return mixed[]
+ */
+function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, providerID", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0"): array
 {
     $phone = preg_replace("/[[:punct:]]/", "", (string) $phone);
     $sqlBindArray = [];
