@@ -18,6 +18,7 @@
 
 namespace OpenEMR\Services\Utils;
 
+use Composer\Pcre\Preg;
 use DateTime;
 use DateTimeImmutable;
 use OpenEMR\Core\OEGlobalsBag;
@@ -125,7 +126,7 @@ class DateFormatterUtils
     /** Convert a complete displayed date for a database search; leave partial search patterns intact. */
     public static function normalizeDateSearchTerm(string $term, ?ParameterBag $globals = null): string
     {
-        if (!preg_match('~^\d{1,2}/\d{1,2}/\d{4}$~D', $term)) {
+        if (!Preg::match('~^\d{1,2}/\d{1,2}/\d{4}$~D', $term)) {
             return $term;
         }
         $date = DateTimeImmutable::createFromFormat('!' . self::getShortDateFormat(globals: $globals), $term);
