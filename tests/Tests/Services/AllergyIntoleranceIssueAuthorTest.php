@@ -64,9 +64,11 @@ final class AllergyIntoleranceIssueAuthorTest extends TestCase
                 /** @var list<int> */
                 public array $authorIds = [];
 
-                public function getAuthorXmlForRecord($recordAuthor, $pid, $encounter): string
+                public function getAuthorXmlForRecord(mixed $recordAuthor, mixed $pid, mixed $encounter): string
                 {
+                    TestCase::assertIsArray($recordAuthor);
                     if (isset($recordAuthor['author_id'])) {
+                        TestCase::assertIsNumeric($recordAuthor['author_id']);
                         $this->authorIds[] = (int) $recordAuthor['author_id'];
                     }
                     return '';
@@ -75,6 +77,7 @@ final class AllergyIntoleranceIssueAuthorTest extends TestCase
             self::assertSame(count($issues), substr_count($table->getAllergies($pid), '<allergy>'));
             $user = QueryUtils::querySingleRow('SELECT id FROM users WHERE uuid = ?', [$author->getBytes()]);
             self::assertIsArray($user);
+            self::assertIsNumeric($user['id']);
             self::assertSame([(int) $user['id']], $table->authorIds);
 
             foreach ($issues as $issue) {
