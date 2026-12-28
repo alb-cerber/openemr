@@ -20,6 +20,7 @@ require_once __DIR__ . '/../../../library/patient.inc.php';
 
 final class PatientSelectorEmptyResultTest extends TestCase
 {
+    /** @return iterable<string, array{string, string, string}> */
     public static function searches(): iterable
     {
         yield 'date of birth' => ['getPatientDOB', '2000-04-20', '2000-04-21'];
@@ -49,19 +50,25 @@ final class PatientSelectorEmptyResultTest extends TestCase
             QueryUtils::sqlStatementThrowException("INSERT INTO patient_data VALUES (1, '2000-04-20', '000-00-0001', '555-0101', 'Example')");
             $globals->set('pt_restrict_field', '');
             $search = static function (string $term, int|string $limit, int $offset = 0) use ($function): mixed {
-                if ($function === 'getByPatientDemographicsFilter') {
-                    return getByPatientDemographicsFilter('lname', $term, 'pid', 'pid', $limit, $offset);
-                }
-                return $function($term, 'pid', 'pid', $limit, $offset);
+                return match ($function) {
+                    'getPatientDOB' => getPatientDOB($term, 'pid', 'pid', $limit, $offset),
+                    'getPatientSSN' => getPatientSSN($term, 'pid', 'pid', $limit, $offset),
+                    'getPatientPhone' => getPatientPhone($term, 'pid', 'pid', $limit, $offset),
+                    'getByPatientDemographics' => getByPatientDemographics($term, 'pid', 'pid', $limit, $offset),
+                    'getByPatientDemographicsFilter' => getByPatientDemographicsFilter('lname', $term, 'pid', 'pid', $limit, $offset),
+                    default => throw new \InvalidArgumentException('Unknown selector'),
+                };
             };
 
             $globals->remove('PATIENT_INC_COUNT');
             self::assertSame([], $search($miss, 10));
-            self::assertSame('0', (string) $globals->get('PATIENT_INC_COUNT'));
+            self::assertContains($globals->get('PATIENT_INC_COUNT'), [0, '0']);
 
-            self::assertCount(1, $search($match, 1));
+            $firstPage = $search($match, 1);
+            self::assertIsArray($firstPage);
+            self::assertCount(1, $firstPage);
             self::assertSame([], $search($match, 1, 1));
-            self::assertSame('1', (string) $globals->get('PATIENT_INC_COUNT'));
+            self::assertContains($globals->get('PATIENT_INC_COUNT'), [1, '1']);
 
             self::assertSame([], $search($miss, 'all'));
             self::assertSame(0, $globals->get('PATIENT_INC_COUNT'));
