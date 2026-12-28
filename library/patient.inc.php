@@ -706,14 +706,13 @@ function getByPatientDemographics($searchTerm = "%", $given = "pid, id, lname, f
         array_push($sqlBindArray, (is_numeric($limit) ? (int) $limit : 0), (is_numeric($start) ? (int) $start : 0));
     }
 
+    $returnval = [];
     $rez = sqlStatement($sql, $sqlBindArray);
     for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
         $returnval[$iter] = $row;
     }
 
-    if (is_countable($returnval)) {
-        _set_patient_inc_count($limit, count($returnval), $where, $countBindArray);
-    }
+    _set_patient_inc_count($limit, count($returnval), $where, $countBindArray);
     return $returnval;
 }
 
@@ -780,14 +779,13 @@ function getByPatientDemographicsFilter(
         array_push($sqlBindArray, (is_numeric($limit) ? (int) $limit : 0), (is_numeric($start) ? (int) $start : 0));
     }
 
+    $returnval = [];
     $rez = sqlStatement($sql, $sqlBindArray);
     for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
         $returnval[$iter] = $row;
     }
 
-    if (is_countable($returnval)) {
-        _set_patient_inc_count($limit, count($returnval), $where, $countBindArray);
-    }
+    _set_patient_inc_count($limit, count($returnval), $where, $countBindArray);
     return $returnval;
 }
 
@@ -949,14 +947,13 @@ function getPatientDOB($DOB = "%", $given = "pid, id, lname, fname, mname", $ord
         array_push($sqlBindArray, (is_numeric($limit) ? (int) $limit : 0), (is_numeric($start) ? (int) $start : 0));
     }
 
+    $returnval = [];
     $rez = sqlStatement($sql, $sqlBindArray);
     for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
         $returnval[$iter] = $row;
     }
 
-    if (is_countable($returnval)) {
-        _set_patient_inc_count($limit, count($returnval), $where, $countBindArray);
-    }
+    _set_patient_inc_count($limit, count($returnval), $where, $countBindArray);
     return $returnval;
 }
 
@@ -976,14 +973,13 @@ function getPatientSSN($ss = "%", $given = "pid, id, lname, fname, mname, provid
         array_push($sqlBindArray, (is_numeric($limit) ? (int) $limit : 0), (is_numeric($start) ? (int) $start : 0));
     }
 
+    $returnval = [];
     $rez = sqlStatement($sql, $sqlBindArray);
     for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
         $returnval[$iter] = $row;
     }
 
-    if (is_countable($returnval)) {
-        _set_patient_inc_count($limit, count($returnval), $where, $countBindArray);
-    }
+    _set_patient_inc_count($limit, count($returnval), $where, $countBindArray);
     return $returnval;
 }
 
@@ -1004,14 +1000,13 @@ function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, p
         array_push($sqlBindArray, (is_numeric($limit) ? (int) $limit : 0), (is_numeric($start) ? (int) $start : 0));
     }
 
+    $returnval = [];
     $rez = sqlStatement($sql, $sqlBindArray);
     for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
         $returnval[$iter] = $row;
     }
 
-    if (is_countable($returnval)) {
-        _set_patient_inc_count($limit, count($returnval), $where, $countBindArray);
-    }
+    _set_patient_inc_count($limit, count($returnval), $where, $countBindArray);
     return $returnval;
 }
 
