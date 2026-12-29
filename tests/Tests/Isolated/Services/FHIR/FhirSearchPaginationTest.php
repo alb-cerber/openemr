@@ -14,10 +14,10 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCondition;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\FHIR\FhirConditionService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
 use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
-use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\ReferenceSearchValue;
@@ -109,6 +109,20 @@ final class FhirSearchPaginationTest extends TestCase
         self::assertFalse($error->hasData());
     }
 
+    public function testInvalidPatientBindingIsNeverDropped(): void
+    {
+        $router = new PaginationTestRouter();
+        $this->expectException(\InvalidArgumentException::class);
+        $router->searchAllServices([], [self::PATIENT]);
+    }
+
+    public function testInvalidSourceIsRejected(): void
+    {
+        $router = new PaginationTestRouter();
+        $this->expectException(\InvalidArgumentException::class);
+        $router->searchServices([new \stdClass()], [], self::PATIENT);
+    }
+
     public function testIncludedProvenanceTravelsWithItsTarget(): void
     {
         $router = new PaginationTestRouter();
@@ -130,8 +144,6 @@ final class FhirSearchPaginationTest extends TestCase
 /** A filtered source with an intentionally nonnumeric ordering of record IDs. */
 class PaginationTestSource extends FhirServiceBase implements IPatientCompartmentResourceService
 {
-    use FhirServiceBaseEmptyTrait;
-
     public ?string $otherPatient = null;
     public bool $fail = false;
 
@@ -171,11 +183,31 @@ class PaginationTestSource extends FhirServiceBase implements IPatientCompartmen
         return $result;
     }
 
-    /** @param array{id?: int} $dataRecord */
+    public function parseFhirResource(FHIRDomainResource $fhirResource): never
+    {
+        throw new \LogicException('Read only');
+    }
+
+    protected function insertOpenEMRRecord(mixed $openEmrRecord): never
+    {
+        throw new \LogicException('Read only');
+    }
+
+    /** @param array<mixed> $updatedOpenEMRRecord */
+    protected function updateOpenEMRRecord(mixed $fhirResourceId, mixed $updatedOpenEMRRecord): never
+    {
+        throw new \LogicException('Read only');
+    }
+
+    /** @param array<mixed> $dataRecord */
     public function parseOpenEMRRecord(mixed $dataRecord = [], mixed $encode = false): FHIRCondition
     {
         $resource = new FHIRCondition();
-        $resource->setId(new FHIRId((string) ($dataRecord['id'] ?? 0)));
+        $id = $dataRecord['id'] ?? null;
+        if (!is_int($id)) {
+            throw new \LogicException('Missing test record ID');
+        }
+        $resource->setId(new FHIRId((string) $id));
         return $resource;
     }
 

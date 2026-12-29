@@ -28,7 +28,6 @@ trait MappedServiceTrait
         $this->services[] = $service;
     }
 
-    /** @return FhirServiceBase[] */
     public function getMappedServices()
     {
         return $this->services;
@@ -47,29 +46,16 @@ trait MappedServiceTrait
         $this->services = $validServices;
     }
 
-    /**
-     * @param array<mixed> $fhirSearchParams
-     * @param string|null $puuidBind
-     */
     public function searchAllServices($fhirSearchParams, $puuidBind): ProcessingResult
     {
         return MappedFhirSearch::search($this->getMappedServices(), $fhirSearchParams, $puuidBind);
     }
 
-    /**
-     * @param FhirServiceBase[] $services
-     * @param array<mixed> $fhirSearchParams
-     * @param string|null $puuidBind
-     */
     public function searchServices(array $services, $fhirSearchParams, $puuidBind): ProcessingResult
     {
         return MappedFhirSearch::search($services, $fhirSearchParams, $puuidBind);
     }
 
-    /**
-     * @param array<mixed> $fhirSearchParams
-     * @param string|null $puuidBind
-     */
     public function searchAllServicesWithSupportedFields($fhirSearchParams, $puuidBind): ProcessingResult
     {
         return MappedFhirSearch::search($this->getMappedServices(), $fhirSearchParams, $puuidBind, supportedFieldsOnly: true);

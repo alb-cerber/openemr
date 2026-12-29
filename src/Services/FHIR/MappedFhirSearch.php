@@ -20,12 +20,13 @@ final class MappedFhirSearch
     /**
      * Preserve service order and each service's filtered order. Applying the same offset
      * to each service would skip matches at every boundary.
-     *
-     * @param array<array-key, FhirServiceBase> $services
-     * @param array<mixed> $searchParameters
      */
-    public static function search(array $services, array $searchParameters, ?string $bind, bool $supportedFieldsOnly = false): ProcessingResult
+    public static function search(mixed $services, mixed $searchParameters, mixed $bind, bool $supportedFieldsOnly = false): ProcessingResult
     {
+        // MappedServiceTrait has untyped entry points. Never discard a supplied patient binding.
+        if (!is_array($services) || !is_array($searchParameters) || ($bind !== null && !is_string($bind))) {
+            throw new \InvalidArgumentException('Invalid mapped search arguments');
+        }
         $page = new QueryPagination(self::intParameter($searchParameters, '_count'), self::intParameter($searchParameters, '_offset'));
         $limit = $page->getLimit();
         $offset = (int) $page->getCurrentOffsetId();
@@ -42,6 +43,9 @@ final class MappedFhirSearch
         $combined = new ProcessingResult();
         $matches = 0;
         foreach ($services as $service) {
+            if (!$service instanceof FhirServiceBase) {
+                throw new \InvalidArgumentException('Expected a FHIR service');
+            }
             $params = $supportedFieldsOnly ? $service->getSupportedSearchParams($searchParameters) : $searchParameters;
             $result = $service->getAll($params, $bind);
             // Even after filling the page, every source must validate the search.
