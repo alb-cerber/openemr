@@ -37,7 +37,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\ReportImageUrl;
 use OpenEMR\MedicalDevice\MedicalDevice;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use Symfony\Component\HttpFoundation\Response;
@@ -71,7 +71,7 @@ if ($PDF_FAX) {
 }
 
 if ($PDF_OUTPUT) {
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     // special settings for patient custom report that are necessary for mpdf
     $config_mpdf['margin_top'] *= 1.5;
     $config_mpdf['margin_bottom'] *= 1.5;
@@ -837,7 +837,7 @@ function getContent()
             header('Content-Disposition: attachment; filename="' . basename($archive_name) . '"');
 
             ob_end_clean();
-            @readfile($archive_name) or error_log("Archive temp file not found: " . $archive_name);
+            @readfile($archive_name) || error_log("Archive temp file not found: " . $archive_name);
 
             unlink($archive_name);
         } else {

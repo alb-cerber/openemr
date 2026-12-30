@@ -17,6 +17,7 @@ namespace OpenEMR\Modules\FaxSMS\Controller;
 use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
@@ -108,8 +109,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         $this->apiToken = $credentials['api_token'] ?? '';
         // Ensure 'from' fax number is always in E.164 format
         $this->faxNumber = $this->formatPhone($credentials['fax_number'] ?? '');
-
-        // if ($this::DEBUG_LOGGING) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
 
         return $credentials;
     }
@@ -420,9 +419,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                 return null;
             }
 
-            $mediaUrl = $base . '/interface/modules/custom_modules/oe-module-faxsms/library/faxMedia.php'
-                . '?site=' . urlencode((string)$siteId)
-                . '&t=' . urlencode($token);
+            $mediaUrl = $base . '/interface/modules/custom_modules/oe-module-faxsms/library/faxMedia.php?' . QueryString::build(['site' => (string)$siteId, 't' => $token]);
 
             if ($this::DEBUG_LOGGING) {
                 error_log("SignalWireClient.uploadFileForFax(): DEBUG - staged {$path}");
