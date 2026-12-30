@@ -190,6 +190,7 @@ class AclMain
 
         // This will return all pertinent ACL's (including return_values and whether allow/deny)
         // Walk through them to assess for access
+        /** @var Gacl $gacl_object */
         $gacl_object = self::collectGaclObject();
         $acl_results = $gacl_object->rulesForDecision($section, $value, $user);
         if (empty($acl_results)) {
