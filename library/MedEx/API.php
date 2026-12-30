@@ -12,6 +12,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses -- MedEx leaves core in #15990; splitting this file would conflict with the open MedEx PRs
+
 namespace MedExApi;
 
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -1162,7 +1164,7 @@ class Events extends Base
     {
         foreach ($haystack as $key => $value) {
             $current_key = $key;
-            if ($needle === $value or (is_array($value) && $this->recursive_array_search($needle, $value))) {
+            if ($needle === $value || is_array($value) && $this->recursive_array_search($needle, $value)) {
                 return true;
             }
         }

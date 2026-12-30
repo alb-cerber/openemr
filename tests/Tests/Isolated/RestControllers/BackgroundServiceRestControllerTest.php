@@ -19,7 +19,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Session\Storage\ReadAndCloseNativeSessionStorage;
 use OpenEMR\Common\Session\WriteThroughSession;
 use OpenEMR\RestControllers\BackgroundServiceRestController;
-use OpenEMR\Services\Background\BackgroundServiceRunner;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -173,35 +172,5 @@ final class BackgroundServiceRestControllerTest extends TestCase
         $decoded = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
         $this->assertIsArray($decoded);
         return $decoded;
-    }
-}
-
-/**
- * Runner fixture that returns a canned results array without touching the DB.
- *
- * Records the arguments of the last run() call so tests can assert that the
- * controller forwarded them correctly (runAllDue must always pass null/false).
- */
-class BackgroundServiceRunnerFixture extends BackgroundServiceRunner
-{
-    public ?string $lastServiceName = null;
-
-    public ?bool $lastForce = null;
-
-    public ?int $sessionStatus = null;
-
-    /**
-     * @param list<array{name: string, status: string}> $results
-     */
-    public function __construct(private readonly array $results)
-    {
-    }
-
-    public function run(?string $serviceName = null, bool $force = false): array
-    {
-        $this->lastServiceName = $serviceName;
-        $this->lastForce = $force;
-        $this->sessionStatus = session_status();
-        return $this->results;
     }
 }

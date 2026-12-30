@@ -52,7 +52,7 @@ use OpenEMR\Forms\EyeMag\ProviderAddress;
 use OpenEMR\Forms\EyeMag\ProviderPhone;
 use OpenEMR\Forms\EyeMag\SqlFragment;
 use OpenEMR\Forms\EyeMag\Zone;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientIssuesService;
@@ -109,7 +109,7 @@ $PMSFH_SAVE = ($_REQUEST['PMSFH_save'] ?? '') === '1';
 // copy_from and the patient, but no encounter, id or mode. The copy branch below
 // checks those itself.
 $COPY_REQUEST = $request->request->getString('copy') !== '';
-if ($encounter == "" && !$id && !$AJAX_PREFS && !$PMSFH_SAVE && !$COPY_REQUEST && (($requestMode !== "retrieve") or ($requestMode === "show_PDF"))) {
+if ($encounter == "" && !$id && !$AJAX_PREFS && !$PMSFH_SAVE && !$COPY_REQUEST && ($requestMode !== "retrieve" || $requestMode === "show_PDF")) {
     echo "Sorry Charlie..."; // should lead to a database of errors for explanation.
     exit;
 }
@@ -424,7 +424,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $sql = "DELETE from documents where documents.url like ?";
         sqlQuery($sql, ['%' . $filename]);
         // We want to overwrite so only one PDF is stored per form/encounter
-        $config_mpdf = Config_Mpdf::getConfigMpdf();
+        $config_mpdf = ConfigMpdf::getConfigMpdf();
         $pdf = new mPDF($config_mpdf);
         if ($session->get('language_direction') === 'rtl') {
             $pdf->SetDirectionality('rtl');
@@ -848,7 +848,9 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             );
 
             // For record/reporting purposes, place entry in lists_touch table.
-            setListTouch($pid, $form_type);
+            if (is_int($pid) || is_string($pid)) {
+                PatientIssuesService::setListTouch($pid, $form_type);
+            }
 
             // If requested, link the issue to a specified encounter.
             // we always link them, automatically.
@@ -1127,17 +1129,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             while ($row = sqlFetchArray($result)) {
                 // exclude critical columns/fields and those needing special processing from update
                 if (
-                    $row['Field'] == 'id' or
-                    $row['Field'] == 'date' or
-                    $row['Field'] == 'pid' or
-                    $row['Field'] == 'user' or
-                    $row['Field'] == 'groupname' or
-                    $row['Field'] == 'authorized' or
-                    $row['Field'] == 'LOCKED' or
-                    $row['Field'] == 'LOCKEDBY' or
-                    $row['Field'] == 'activity' or
-                    $row['Field'] == 'PLAN' or
-                    $row['Field'] == 'Resource'
+                    in_array($row['Field'], ['id', 'date', 'pid', 'user', 'groupname', 'authorized', 'LOCKED', 'LOCKEDBY', 'activity', 'PLAN', 'Resource'])
                 ) {
                     continue;
                 }
