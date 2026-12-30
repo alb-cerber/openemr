@@ -192,6 +192,7 @@ class AclMain
         // Walk through them to assess for access
         /** @var Gacl $gacl_object */
         $gacl_object = self::collectGaclObject();
+        /** @var string $user */
         $acl_results = $gacl_object->rulesForDecision($section, $value, $user);
         if (empty($acl_results)) {
             if ($cacheKey !== null) {

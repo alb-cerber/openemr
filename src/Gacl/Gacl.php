@@ -182,7 +182,7 @@ class Gacl
     {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
-        return $acl_result['allow'];
+        return $acl_result['allow'] ?? null;
     }
 
     /**
@@ -204,7 +204,7 @@ class Gacl
     {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
-        return $acl_result['return_value'];
+        return $acl_result['return_value'] ?? null;
     }
 
     /**

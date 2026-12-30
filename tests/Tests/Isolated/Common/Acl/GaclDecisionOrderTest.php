@@ -27,7 +27,10 @@ final class GaclDecisionOrderTest extends TestCase
     public function testOnlyBooleanDecisionsSkipRankingAndStillReadEveryTime(): void
     {
         $db = new class () {
+            /** @var list<array{string, int|null}> */
             public array $queries = [];
+
+            /** @var list<array{int, int, string}> */
             public array $rules = [];
 
             public function Quote(string $value): string
@@ -46,10 +49,12 @@ final class GaclDecisionOrderTest extends TestCase
                 return new class ($this->rules) {
                     public bool $EOF = true;
 
+                    /** @param list<array{int, int, string}> $rows */
                     public function __construct(private array $rows)
                     {
                     }
 
+                    /** @return array{int, int, string}|false */
                     public function FetchRow(): array|false
                     {
                         return array_shift($this->rows) ?? false;
@@ -58,9 +63,11 @@ final class GaclDecisionOrderTest extends TestCase
             }
         };
         $acl = (new ReflectionClass(Gacl::class))->newInstanceWithoutConstructor();
-        $acl->db = $db;
+        (new ReflectionProperty(Gacl::class, 'db'))->setValue($acl, $db);
         $first = $acl->acl_query('patients', 'demo', 'users', 'reader', debug: true);
         $all = $acl->acl_query('patients', 'demo', 'users', 'reader', return_all: true);
+        self::assertIsArray($first);
+        self::assertIsString($first['query']);
         self::assertSame([['acl_id' => null, 'return_value' => null, 'allow' => false]], $all);
         self::assertSame([$first['query'], 1], $db->queries[1]);
         self::assertSame([$first['query'], null], $db->queries[3]);
