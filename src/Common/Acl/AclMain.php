@@ -191,7 +191,7 @@ class AclMain
         // This will return all pertinent ACL's (including return_values and whether allow/deny)
         // Walk through them to assess for access
         $gacl_object = self::collectGaclObject();
-        $acl_results = $gacl_object->acl_query($section, $value, 'users', $user, null, null, null, null, null, true);
+        $acl_results = $gacl_object->rulesForDecision($section, $value, $user);
         if (empty($acl_results)) {
             if ($cacheKey !== null) {
                 self::$superuserCache[$cacheKey] = false;

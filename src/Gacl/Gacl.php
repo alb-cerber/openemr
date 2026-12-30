@@ -262,6 +262,20 @@ class Gacl
      */
     public function acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = null, $axo_value = null, $root_aro_group = null, $root_axo_group = null, $debug = null, $return_all = false)
     {
+        return $this->queryRules(
+            $aco_section_value, $aco_value, $aro_section_value, $aro_value,
+            $axo_section_value, $axo_value, $root_aro_group, $root_axo_group, $debug, $return_all
+        );
+    }
+
+    /** Only for the deny-overrides evaluator, which consumes every matching rule. */
+    public function rulesForDecision($section, $value, $user)
+    {
+        return $this->queryRules($section, $value, 'users', $user, return_all: true, ordered: false);
+    }
+
+    private function queryRules($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = null, $axo_value = null, $root_aro_group = null, $root_axo_group = null, $debug = null, $return_all = false, bool $ordered = true)
+    {
 
         $retarr = false;
 
@@ -408,9 +422,11 @@ class Gacl
 
             $order_by[] = 'a.updated_date DESC';
 
-            $query .= '
+            if ($ordered) {
+                $query .= '
 					ORDER BY	' . implode(',', $order_by) . '
 					';
+            }
 
             // we are only interested in the first row unless $return_all is set
                         $rs = $return_all ? $this->db->Execute($query) : $this->db->SelectLimit($query, 1);
