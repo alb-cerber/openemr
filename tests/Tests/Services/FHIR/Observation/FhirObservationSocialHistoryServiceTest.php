@@ -23,6 +23,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\FHIR\Observation\FhirObservationSocialHistoryService;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\SocialHistoryService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class FhirObservationSocialHistoryServiceTest extends TestCase
@@ -103,5 +104,52 @@ final class FhirObservationSocialHistoryServiceTest extends TestCase
             $this->assertIsArray($performer);
             $this->assertSame('Practitioner/' . $this->userUuid, $performer['reference'] ?? null);
         }
+    }
+
+    /** @return iterable<string, array{string, ?float}> */
+    public static function packYears(): iterable
+    {
+        yield 'legacy' => ['', null];
+        yield 'blank' => ['|', null];
+        yield 'explicit zero' => ['|0', 0.0];
+        yield 'decimal zero' => ['|0.00', 0.0];
+        yield 'fraction' => ['|0.375', 0.375];
+        yield 'mixed decimal' => ['|12.5', 12.5];
+        yield 'whole number' => ['|12', 12.0];
+        yield 'malformed' => ['|unknown', null];
+        yield 'negative' => ['|-1', null];
+        yield 'overflow' => ['|1e999', null];
+    }
+
+    #[DataProvider('packYears')]
+    public function testPackYearsAreReportedOnlyWhenDocumented(string $suffix, ?float $expected): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE history_data SET tobacco = ? WHERE pid = ?',
+            ['history|currenttobacco||1' . $suffix, self::PID]
+        );
+        $service = new FhirObservationSocialHistoryService();
+        $all = $service->getAll(['patient' => $this->patientUuid])->getData();
+        $this->assertIsArray($all);
+        $this->assertCount($expected === null ? 1 : 2, $all);
+        $filtered = $service->getAll([
+            'patient' => $this->patientUuid,
+            'code' => FhirObservationSocialHistoryService::SMOKING_PACKS_PER_DAY,
+        ])->getData();
+        $this->assertIsArray($filtered);
+        if ($expected === null) {
+            $this->assertSame([], $filtered);
+            return;
+        }
+        $this->assertCount(1, $filtered);
+        $resource = Json::decode(Json::encode($filtered[0]));
+        $this->assertIsArray($resource);
+        $this->assertIsArray($resource['subject']);
+        $this->assertIsArray($resource['valueQuantity']);
+        $this->assertSame('Patient/' . $this->patientUuid, $resource['subject']['reference']);
+        $this->assertArrayNotHasKey('valueString', $resource);
+        $quantity = $resource['valueQuantity']['value'];
+        $this->assertTrue(is_int($quantity) || is_float($quantity));
+        $this->assertSame($expected, (float) $quantity);
     }
 }
