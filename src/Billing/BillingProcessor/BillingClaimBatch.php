@@ -123,6 +123,22 @@ class BillingClaimBatch
         $this->bat_filename = $bat_filename;
     }
 
+    /** Number selected in Billing Manager, including encounters later excluded from generation. */
+    public static function selectedCount(mixed $post): int
+    {
+        if (!is_array($post) || !is_array($post['claims'] ?? null)) {
+            return 0;
+        }
+        return count(array_filter($post['claims'], static fn (mixed $claim): bool => is_array($claim) && isset($claim['bill'])));
+    }
+
+    /** Count claim segments in the assembled interchange, including institutional claims. */
+    public function generatedClaimCount(): int
+    {
+        $content = $this->getBatContent();
+        return substr_count($content, '~CLM*') + (int) str_starts_with($content, 'CLM*');
+    }
+
     /**
      * Write the batch file to disk, and if enabled, queue the file
      * to be written to remote SFTP server.
@@ -142,8 +158,9 @@ class BillingClaimBatch
         if ($this->bat_filedir !== false) {
             $fh = fopen($this->bat_filedir . DIRECTORY_SEPARATOR . $this->bat_filename, 'a');
             if ($fh) {
-                fwrite($fh, (string) $this->bat_content);
-                fclose($fh);
+                $content = $this->getBatContent();
+                $bytes = fwrite($fh, $content);
+                $success = fclose($fh) && $bytes === strlen($content);
             } else {
                 $success = false;
             }

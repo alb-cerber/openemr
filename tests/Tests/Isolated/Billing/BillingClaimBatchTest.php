@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Tests\Isolated\Billing;
 
+use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -63,6 +64,48 @@ final class BillingClaimBatchTest extends TestCase
         $claims = $batch->getClaims();
         $this->assertEquals('claim1', $claims[0]);
         $this->assertEquals('claim2', $claims[1]);
+    }
+
+    public function testGeneratedCountUsesOnlyClaimSegmentsInTheBatch(): void
+    {
+        $batch = new BillingClaimBatchStub();
+        $this->assertSame(0, $batch->generatedClaimCount());
+        $line = 'ST*837*1~CLM*INV1*50~NTE*ADD*NOTE CLM*TEXT~CLM*INV2*75~SE*5*1~';
+        $batch->append_claim($line, true);
+        $this->assertSame(2, $batch->generatedClaimCount());
+        $this->assertSame($line, $batch->getBatContent());
+        $this->assertSame(3, BillingClaimBatch::selectedCount([
+            'claims' => [['bill' => '1'], ['bill' => '1'], [], ['bill' => '1']],
+        ]));
+    }
+
+    public function testSelectedCountFollowsBillingManagerCheckboxes(): void
+    {
+        $this->assertSame(0, BillingClaimBatch::selectedCount([]));
+        $this->assertSame(0, BillingClaimBatch::selectedCount(['claims' => null]));
+        $this->assertSame(0, BillingClaimBatch::selectedCount(['claims' => [['bill' => null], []]]));
+        $this->assertSame(1, BillingClaimBatch::selectedCount(['claims' => ['1-2' => ['bill' => 'on']]]));
+    }
+
+    public function testCountMatchesClaimsInSeparatePartnerFiles(): void
+    {
+        $total = 0;
+        foreach (['CLM*A*1~', 'ST*837*2~CLM*B*2~CLM*C*3~'] as $data) {
+            $batch = new BillingClaimBatchStub();
+            $batch->append_claim($data, true);
+            $file = tempnam(sys_get_temp_dir(), 'batch');
+            self::assertIsString($file);
+            try {
+                $batch->setBatFiledir(dirname($file));
+                $batch->setBatFilename(basename($file));
+                self::assertTrue($batch->write_batch_file());
+                self::assertSame($data, file_get_contents($file));
+                $total += $batch->generatedClaimCount();
+            } finally {
+                unlink($file);
+            }
+        }
+        self::assertSame(3, $total);
     }
 
     public function testGetBatContent(): void
