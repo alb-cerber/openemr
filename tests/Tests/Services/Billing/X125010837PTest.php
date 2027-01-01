@@ -16,7 +16,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Billing;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Billing\BillingProcessor\BillingClaim;
+use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Billing\BillingProcessor\BillingLogger;
 use OpenEMR\Billing\BillingProcessor\BillingProcessor;
 use OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface;
@@ -161,7 +163,9 @@ final class X125010837PTest extends TestCase
                 $direct = new class ('validate') extends GeneratorX12Direct {
                     public function output(int $partner): string
                     {
-                        return $this->x12_partner_batches[$partner]->getBatContent();
+                        $batch = $this->x12_partner_batches[$partner];
+                        assert($batch instanceof BillingClaimBatch);
+                        return $batch->getBatContent();
                     }
                 };
                 foreach ([$standard, $direct] as $generator) {
@@ -169,8 +173,8 @@ final class X125010837PTest extends TestCase
                     $generator->setup(['claims' => [$claim]]);
                     $generator->validateOnly($claim);
                     $edi = $generator->output(self::PARTNER);
-                    preg_match('/SBR\*([PST])\*/', $edi, $subscriber);
-                    preg_match('/NM1\*IL\*[^~]+?\*MI\*([^~*]+)/', $edi, $identifier);
+                    Preg::match('/SBR\*([PST])\*/', $edi, $subscriber);
+                    Preg::match('/NM1\*IL\*[^~]+?\*MI\*([^~*]+)/', $edi, $identifier);
                     $this->assertSame($sequence, $subscriber[1] ?? null);
                     $this->assertSame($member, $identifier[1] ?? null);
                 }

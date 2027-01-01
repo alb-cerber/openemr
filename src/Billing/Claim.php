@@ -348,7 +348,7 @@ class Claim
         }
 
         // A selection that went stale must not silently bill a different subscriber.
-        if ($this->payerLevel !== null && empty($this->payers[0]['data'])) {
+        if ($this->payerLevel !== null && !isset($this->payers[0]['data'])) {
             throw new \UnexpectedValueException('Selected insurance is unavailable for the service date. Review coverage before billing.');
         }
 
