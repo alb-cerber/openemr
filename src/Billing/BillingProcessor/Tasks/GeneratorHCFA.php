@@ -64,7 +64,7 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
         // Do the actual claim processing
         $log = 'HCFA ' . $claim->action . ' ';
         $hcfa = new Hcfa1500();
-        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId());
+        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId(), $claim->getSelectedPayerLevel());
         $this->appendToLog($log);
         $this->batch->append_claim($lines, true);
     }

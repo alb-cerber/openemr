@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Billing;
 
+use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\Claim;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
@@ -66,6 +67,30 @@ final class ClaimSelectedPayerTest extends TestCase
             "VALUES (?, ?, 1, 'CPT4', '99213', '', 1, NOW(), 1, ?, NOW(), 0, 80.00, 'Adjust code 45', '', '', '', '', 'ICNTEST0000021')",
             [self::PID, self::ENC, self::SESSION_ID]
         );
+    }
+
+    public function testAnExistingClaimUpdateCannotChangeAnotherLevelAtTheSameCarrier(): void
+    {
+        $this->insert(
+            'INSERT INTO claims (patient_id, encounter_id, version, payer_id, payer_type, status) ' .
+            'VALUES (?, ?, 1, ?, 1, 1), (?, ?, 2, ?, 2, 1)',
+            [self::PID, self::ENC, self::PRIMARY, self::PID, self::ENC, self::PRIMARY]
+        );
+        BillingUtilities::updateClaim(false, self::PID, self::ENC, self::PRIMARY, 1, 2, 0);
+        $this->assertSame(0, BillingUtilities::updateClaim(false, self::PID, self::ENC, self::PRIMARY, 3, 2, 0));
+        foreach ([1 => '1:2', 2 => '2:1'] as $version => $expected) {
+            $this->assertSame($expected, QueryUtils::fetchSingleValue(
+                "SELECT CONCAT(payer_type, ':', status) AS result FROM claims WHERE patient_id = ? AND encounter_id = ? AND version = ?",
+                'result',
+                [self::PID, self::ENC, $version]
+            ));
+        }
+    }
+
+    public function testAStaleLevelCannotFallBackToAnotherPolicy(): void
+    {
+        $this->expectException(\UnexpectedValueException::class);
+        new Claim(self::PID, self::ENC, false, (string) self::PRIMARY, 'secondary');
     }
 
     protected function tearDown(): void
@@ -127,6 +152,7 @@ final class ClaimSelectedPayerTest extends TestCase
 
     private function cleanUp(): void
     {
+        QueryUtils::sqlStatementThrowException('DELETE FROM claims WHERE patient_id = ? AND encounter_id = ?', [self::PID, self::ENC]);
         QueryUtils::sqlStatementThrowException('DELETE FROM ar_activity WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [self::PID]);

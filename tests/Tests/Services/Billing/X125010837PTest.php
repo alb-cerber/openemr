@@ -22,6 +22,7 @@ use OpenEMR\Billing\BillingProcessor\BillingProcessor;
 use OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface;
 use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorX12;
 use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorX12Direct;
+use OpenEMR\Billing\Hcfa1500;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -116,6 +117,65 @@ final class X125010837PTest extends TestCase
             "VALUES (?, 'TEST PARTNER', 'SENDER', 'RECEIVER', 'standard')",
             [self::PARTNER]
         );
+    }
+
+    public function testSelectedLevelDeterminesSubscriberWhenAllPoliciesShareOneCarrier(): void
+    {
+        $this->postThePrimarysPayment();
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE insurance_data SET provider = ? WHERE pid = ?',
+            [self::PRIMARY, self::PID]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO insurance_data (pid, type, provider, policy_number, date, subscriber_relationship, subscriber_fname, subscriber_lname) " .
+            "VALUES (?, 'tertiary', ?, 'TER789', '2020-01-01', 'self', 'JANE', 'TESTPATIENT')",
+            [self::PID, self::PRIMARY]
+        );
+        foreach ([null, '2026-09-02'] as $processed) {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE billing SET process_date = ? WHERE pid = ? AND encounter = ?',
+                [$processed, self::PID, self::ENC]
+            );
+            foreach (['P' => 'TEST123', 'S' => 'SEC456', 'T' => 'TER789'] as $sequence => $member) {
+                $claim = new BillingClaim(
+                    self::PID . '-' . self::ENC,
+                    ['payer' => $sequence . self::PRIMARY, 'partner' => self::PARTNER],
+                    'validate'
+                );
+                $log = '';
+                $paper = (new Hcfa1500())->genHcfa1500(
+                    self::PID,
+                    self::ENC,
+                    $log,
+                    $claim->getSelectedPayerId(),
+                    $claim->getSelectedPayerLevel()
+                );
+                // Box 1a is the destination subscriber's member number.
+                $this->assertSame($member, trim(substr(explode("\n", $paper)[7], 49, 17)));
+                $standard = new class ('validate') extends GeneratorX12 {
+                    public function output(int $partner): string
+                    {
+                        return $this->batch->getBatContent();
+                    }
+                };
+                $direct = new class ('validate') extends GeneratorX12Direct {
+                    public function output(int $partner): string
+                    {
+                        return $this->x12_partner_batches[$partner]->getBatContent();
+                    }
+                };
+                foreach ([$standard, $direct] as $generator) {
+                    $generator->setLogger($this->createStub(BillingLogger::class));
+                    $generator->setup(['claims' => [$claim]]);
+                    $generator->validateOnly($claim);
+                    $edi = $generator->output(self::PARTNER);
+                    preg_match('/SBR\*([PST])\*/', $edi, $subscriber);
+                    preg_match('/NM1\*IL\*[^~]+?\*MI\*([^~*]+)/', $edi, $identifier);
+                    $this->assertSame($sequence, $subscriber[1] ?? null);
+                    $this->assertSame($member, $identifier[1] ?? null);
+                }
+            }
+        }
     }
 
     protected function tearDown(): void

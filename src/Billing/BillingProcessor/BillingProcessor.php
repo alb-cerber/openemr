@@ -335,6 +335,7 @@ class BillingProcessor
                 $billingClaim->getEncounter(),
                 $billingClaim->getPartner(),
                 $billingClaim->getSelectedPayerId(),
+                $billingClaim->getSelectedPayerLevel(),
             ));
         } finally {
             $this->setAuditRequestPatientId(null);

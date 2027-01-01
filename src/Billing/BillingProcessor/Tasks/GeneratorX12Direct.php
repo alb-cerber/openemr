@@ -279,7 +279,8 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $claim->getPid(),
             $claim->getEncounter(),
             $partner,
-            $claim->getSelectedPayerId()
+            $claim->getSelectedPayerId(),
+            $claim->getSelectedPayerLevel(),
         ))->isSelfOfInsured(0);
 
         $segs = explode("~\n", (string) X125010837P::genX12837P(
@@ -293,7 +294,8 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $edicount,
             $patSegmentCount,
             $claim->getSelectedPayerId(),
-            presentation: $this->presentation[spl_object_id($claim)] ?? null
+            presentation: $this->presentation[spl_object_id($claim)] ?? null,
+            payerLevel: $claim->getSelectedPayerLevel(),
         ));
         // edi count is passed by reference and incremented in the genX12837P function, and we need to set it back here
         $this->edi_counts[$claim->getPartner()] = $edicount;

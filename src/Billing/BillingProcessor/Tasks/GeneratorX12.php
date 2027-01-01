@@ -75,7 +75,8 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
                 false,
                 $hlCount,
                 payerId: $claim->getSelectedPayerId(),
-                presentation: $this->presentation[spl_object_id($claim)] ?? null
+                presentation: $this->presentation[spl_object_id($claim)] ?? null,
+                payerLevel: $claim->getSelectedPayerLevel(),
             )
         );
         $this->appendToLog($log);
