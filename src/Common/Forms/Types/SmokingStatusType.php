@@ -287,7 +287,7 @@ class SmokingStatusType implements IOptionFormType
             " class='form-control$smallform'" .
             " $string_maxlength" .
             " value='$resnote' $disabled />&nbsp;</td></tr>";
-        $formView .= "<td>";
+        $formView .= "<tr><td>";
         // Selection list for smoking status
         $onchange = 'radioChange(this.options[this.selectedIndex].value)';// VicarePlus :: The javascript function for selection list.
         $formView .= generate_select_list(
@@ -376,27 +376,23 @@ class SmokingStatusType implements IOptionFormType
         return in_array($restype, ["never" . $field_id, "not_applicable" . $field_id], true);
     }
 
-    private function buildFormViewSmokerPacksPerDay(string $defaultDisplayClassname, int $smokingQuantity, string $field_id, ?string $smallform, string $lbfonchange, string $disabled): string|false
+    private function buildFormViewSmokerPacksPerDay(string $defaultDisplayClassname, int $smokingQuantity, string $field_id, ?string $smallform, string $lbfonchange, string $disabled): string
     {
-        ob_start();
-        ?>
-        <tr class="row-smoking-status-year-packs <?php echo attr($defaultDisplayClassname); ?>" >
-            <td>
-                <label for="pack_years"><?php echo xlt("Cigarette pack-years (Number of packs per day multiplied by number of years smoked)"); ?>
-            </td>
-            <td>
-                <td class='text'>
-                    <input type='text' class='form-control <?php echo $smallform ?? ''; ?>'
-                            name='form_packyears_<?php echo attr($field_id); ?>'
-                            id='form_packyears_<?php echo attr($field_id); ?>'
-                            value='<?php echo attr($smokingQuantity); ?>'
-                            <?php echo $lbfonchange; ?>
-                            <?php echo $disabled; ?>
-                    />
-            </td>
-        </tr>
-        <?php
-        return ob_get_clean();
+        $id = 'form_packyears_' . attr($field_id);
+        $label = xlt("Cigarette pack-years (Number of packs per day multiplied by number of years smoked)");
+        $rowClass = attr($defaultDisplayClassname);
+        $sizeClass = attr($smallform ?? '');
+        $value = attr($smokingQuantity);
+
+        return <<<HTML
+            <tr class="row-smoking-status-year-packs {$rowClass}">
+                <td colspan="8" class="text">
+                    <label for="{$id}">{$label}</label>
+                    <input type="text" class="form-control d-inline-block w-auto {$sizeClass}"
+                           name="{$id}" id="{$id}" value="{$value}" {$lbfonchange} {$disabled} />
+                </td>
+            </tr>
+            HTML;
     }
 
     // TODO: @adunsulag should we add this to the interface? I'm assuming so, but not sure if we want to change up
