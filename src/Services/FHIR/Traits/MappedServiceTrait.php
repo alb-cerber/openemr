@@ -13,6 +13,7 @@
 namespace OpenEMR\Services\FHIR\Traits;
 
 use OpenEMR\Services\FHIR\FhirServiceBase;
+use OpenEMR\Services\FHIR\MappedFhirSearch;
 use OpenEMR\Validators\ProcessingResult;
 
 trait MappedServiceTrait
@@ -47,52 +48,17 @@ trait MappedServiceTrait
 
     public function searchAllServices($fhirSearchParams, $puuidBind): ProcessingResult
     {
-        $processingResult = new ProcessingResult();
-
-        /**
-         * @var FhirServiceBase $service
-         */
-        foreach ($this->getMappedServices() as $service) {
-            $innerResult = $service->getAll($fhirSearchParams, $puuidBind);
-            $processingResult->addProcessingResult($innerResult);
-            if ($processingResult->hasErrors()) {
-                // clear our data out and just return the errors
-                $processingResult->clearData();
-                return $processingResult;
-            }
-        }
-        return $processingResult;
+        return MappedFhirSearch::search($this->getMappedServices(), $fhirSearchParams, $puuidBind);
     }
 
     public function searchServices(array $services, $fhirSearchParams, $puuidBind): ProcessingResult
     {
-        $processingResult = new ProcessingResult();
-        foreach ($services as $service) {
-            $innerResult = $service->getAll($fhirSearchParams, $puuidBind);
-            $processingResult->addProcessingResult($innerResult);
-            if ($processingResult->hasErrors()) {
-                // clear our data out and just return the errors
-                $processingResult->clearData();
-                return $processingResult;
-            }
-        }
-        return $processingResult;
+        return MappedFhirSearch::search($services, $fhirSearchParams, $puuidBind);
     }
 
     public function searchAllServicesWithSupportedFields($fhirSearchParams, $puuidBind): ProcessingResult
     {
-        $processingResult = new ProcessingResult();
-        foreach ($this->getMappedServices() as $service) {
-            $filteredParams = $service->getSupportedSearchParams($fhirSearchParams);
-            $innerResult = $service->getAll($filteredParams, $puuidBind);
-            $processingResult->addProcessingResult($innerResult);
-            if ($processingResult->hasErrors()) {
-                // clear our data out and just return the errors
-                $processingResult->clearData();
-                return $processingResult;
-            }
-        }
-        return $processingResult;
+        return MappedFhirSearch::search($this->getMappedServices(), $fhirSearchParams, $puuidBind, supportedFieldsOnly: true);
     }
 
     public function getMappedServiceForResourceUuid($resourceUuid)

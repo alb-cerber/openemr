@@ -327,7 +327,7 @@ abstract class FhirServiceBase implements
             // need to handle our search (pagination, sort order, etc) configuration here.
             if (isset($oeSearchParameters['_config'])) {
                 $searchConfig = SearchQueryConfig::createFhirConfigFromSearchParams($oeSearchParameters['_config']);
-                $fhirSearchResult->setPagination($searchConfig->getPagination());
+                $page = $searchConfig->getPagination();
                 unset($oeSearchParameters['_config']); // clear out the config so we don't break the search
                 $oeSearchResult = $this->searchForOpenEMRRecordsWithConfig($oeSearchParameters, $searchConfig);
             } else {
@@ -338,7 +338,14 @@ abstract class FhirServiceBase implements
             $fhirSearchResult->setValidationMessages($oeSearchResult->getValidationMessages());
 
             if ($oeSearchResult->isValid()) {
+                // Count primary matches only. A requested Provenance belongs to the same page as its target.
+                $matches = 0;
                 foreach ($oeSearchResult->getData() as $oeRecord) {
+                    if (isset($page) && $page->getLimit() > 0 && $matches >= $page->getLimit()) {
+                        $page->setHasMoreData(true);
+                        break;
+                    }
+                    ++$matches;
                     $fhirResource = $this->parseOpenEMRRecord($oeRecord);
                     $fhirSearchResult->addData($fhirResource);
                     if ($provenanceRequest) {
@@ -350,6 +357,9 @@ abstract class FhirServiceBase implements
                         }
                     }
                 }
+            }
+            if (isset($page)) {
+                $fhirSearchResult->setPagination($page);
             }
         } catch (SearchFieldException $exception) {
             $systemLogger = $this->getLogger();
@@ -380,7 +390,17 @@ abstract class FhirServiceBase implements
      */
     protected function searchForOpenEMRRecordsWithConfig(array $openEMRSearchParameters, SearchQueryConfig $searchConfig): ProcessingResult
     {
-        return $this->searchForOpenEMRRecords($openEMRSearchParameters);
+        // Only the fallback returns all matches. Services that page in SQL override this method.
+        $result = $this->searchForOpenEMRRecords($openEMRSearchParameters);
+        $offset = (int) $searchConfig->getPagination()->getCurrentOffsetId();
+        if ($offset > 0 && $result->isValid()) {
+            $records = $result->getData();
+            if (is_array($records)) {
+                $result = clone $result;
+                $result->setData(array_slice($records, $offset));
+            }
+        }
+        return $result;
     }
 
     /**

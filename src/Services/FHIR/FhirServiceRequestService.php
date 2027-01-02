@@ -16,7 +16,6 @@
 namespace OpenEMR\Services\FHIR;
 
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Database\QueryPagination;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRServiceRequest;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
@@ -210,7 +209,7 @@ class FhirServiceRequestService extends FhirServiceBase implements
             if ($services === []) {
                 $services = $this->getMappedServices();
             }
-            $fhirSearchResult = $this->searchServices($services, $searchParameters, $bind);
+            $fhirSearchResult = MappedFhirSearch::search($services, $searchParameters, $bind);
         } catch (SearchFieldException $exception) {
             ($this->logger ?? ServiceContainer::getLogger())->error("FhirServiceRequestService->getAll() exception thrown", [
                 'exception' => $exception,
@@ -243,73 +242,6 @@ class FhirServiceRequestService extends FhirServiceBase implements
         }
         return $services;
     }
-
-    /**
-     * Each service's results in turn, orders before referrals; on the first error, the errors and no
-     * data, as the mapped services' searchServices() does.
-     *
-     * A page (_count, _offset) is of the combined results, so it's cut from the merged list. Asked for the
-     * page themselves, each service would return up to _count of its own, twice the page between them.
-     *
-     * The page needs at most _offset + _count results from each service, so each is asked for that many (its
-     * _count) and keeps no more; a service that dropped some says so, which tells whether another page follows.
-     * Neither pages in SQL, so each still reads all its matching rows, as before. A service's _count stops at
-     * QueryPagination::MAX_LIMIT: for a page that ends past it, each service is asked for all its matches, and
-     * the merged list is trimmed as each one answers.
-     *
-     * @param list<FhirServiceBase> $services
-     * @param array<mixed> $searchParameters
-     */
-    private function searchServices(array $services, array $searchParameters, ?string $bind): ProcessingResult
-    {
-        $page = new QueryPagination(self::intParameter($searchParameters, '_count'), self::intParameter($searchParameters, '_offset'));
-        $limit = $page->getLimit();
-        $offset = (int) $page->getCurrentOffsetId();
-        $needed = $limit > 0 ? $offset + $limit : 0;
-        if ($limit > 0) {
-            unset($searchParameters['_count'], $searchParameters['_offset']);
-            if ($needed <= QueryPagination::MAX_LIMIT) {
-                $searchParameters['_count'] = (string) $needed;
-            }
-        }
-
-        $processingResult = new ProcessingResult();
-        $moreAfterPage = false;
-        foreach ($services as $service) {
-            $result = $service->getAll($searchParameters, $bind);
-            // Asked for _count results, a service's result says whether it dropped any past them.
-            $moreAfterPage = $moreAfterPage || (isset($searchParameters['_count']) && $result->getPagination()->hasMoreData());
-            $processingResult->addProcessingResult($result);
-            if ($processingResult->hasErrors()) {
-                $processingResult->clearData();
-                return $processingResult;
-            }
-            $merged = $processingResult->getData();
-            if ($needed > 0 && is_array($merged) && count($merged) > $needed) {
-                $moreAfterPage = true;
-                $processingResult->setData(array_slice(array_values($merged), 0, $needed));
-            }
-        }
-
-        if ($limit > 0) {
-            $data = $processingResult->getData();
-            $records = is_array($data) ? array_values($data) : [];
-            $page->setHasMoreData($moreAfterPage || count($records) > $offset + $limit);
-            $processingResult->setPagination($page);
-            $processingResult->setData(array_slice($records, $offset, $limit));
-        }
-        return $processingResult;
-    }
-
-    /**
-     * @param array<mixed> $searchParameters
-     */
-    private static function intParameter(array $searchParameters, string $name): int
-    {
-        $value = $searchParameters[$name] ?? null;
-        return is_string($value) && ctype_digit($value) ? (int) $value : (is_int($value) && $value >= 0 ? $value : 0);
-    }
-
 
     /**
      * getAll() searches the mapped services, so nothing searches this service directly.
