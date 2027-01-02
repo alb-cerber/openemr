@@ -72,6 +72,14 @@ class ConditionService extends BaseService
                    ,npi AS provider_npi
                     ,username as provider_username
                 FROM users
+                -- Address Book contacts can share an empty username. Only a unique login identifies an author.
+                WHERE users.id IN (
+                    SELECT MIN(id)
+                    FROM users
+                    WHERE username REGEXP '[^[:space:]]'
+                    GROUP BY username
+                    HAVING COUNT(*) = 1
+                )
             ) provider ON lists.user = provider.provider_username";
 
         $search['type'] = new StringSearchField('type', ['medical_problem'], SearchModifier::EXACT);
