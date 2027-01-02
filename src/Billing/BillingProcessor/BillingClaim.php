@@ -196,6 +196,21 @@ class BillingClaim implements \JsonSerializable
             : null;
     }
 
+    /** The selected insurance_data.type, or null for an unassigned payer. */
+    public function getSelectedPayerLevel(): ?string
+    {
+        if ($this->getSelectedPayerId() === null) {
+            return null;
+        }
+
+        return match ($this->payor_type) {
+            self::PRIMARY => 'primary',
+            self::SECONDARY => 'secondary',
+            self::TERTIARY => 'tertiary',
+            default => null,
+        };
+    }
+
     /**
      * @return mixed
      */

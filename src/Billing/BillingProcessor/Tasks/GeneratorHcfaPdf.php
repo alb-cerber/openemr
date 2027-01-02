@@ -95,7 +95,7 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
         // Do the actual claim processing
         $log = 'HCFA PDF ' . $claim->action . ' ';
         $hcfa = new Hcfa1500();
-        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId());
+        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId(), $claim->getSelectedPayerLevel());
         $this->appendToLog($log);
         $alines = explode("\014", $lines); // form feeds may separate pages
         foreach ($alines as $tmplines) {

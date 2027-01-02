@@ -1544,6 +1544,12 @@ class BillingUtilities
                 $sqlBindArray[] = $payer_id;
             }
 
+            // A carrier can have multiple active claims for the same encounter.
+            if ($payer_type > 0) {
+                $sql .= "AND payer_type = ? ";
+                $sqlBindArray[] = $payer_type;
+            }
+
             $sql .= "ORDER BY version DESC LIMIT 1";
             $row = sqlQuery($sql, $sqlBindArray);
             if (!$row) {

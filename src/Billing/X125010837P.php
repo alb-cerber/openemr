@@ -72,13 +72,14 @@ class X125010837P
         &$edicount = 0,
         &$patSegmentCount = 0,
         ?string $payerId = null,
-        ?ProfessionalClaimPresentationEvent $presentation = null
+        ?ProfessionalClaimPresentationEvent $presentation = null,
+        ?string $payerLevel = null
     ) {
         // removed $HLBillingPayToProvider until it's supported in the generators
         $now = ServiceContainer::getClock()->now();
         $today = $now->getTimestamp();
         $out = '';
-        $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
+        $claim = new Claim($pid, $encounter, $x12_partner, $payerId, $payerLevel);
         if ($presentation !== null) {
             if (
                 (!is_int($pid) && !is_string($pid)) || (!is_int($encounter) && !is_string($encounter))

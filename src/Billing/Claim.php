@@ -70,9 +70,15 @@ class Claim
      * @param ?string $payerId insurance company to build the claim for, in place of
      *   the payer on the encounter's billing rows; lets Validate Only show the claim
      *   for the payer selected in the billing manager without saving that choice
+     * @param ?string $payerLevel Selected insurance_data.type. A company may cover several levels.
      */
-    public function __construct(public $pid, public $encounter_id, $x12_partner_id, private readonly ?string $payerId = null)
-    {
+    public function __construct(
+        public $pid,
+        public $encounter_id,
+        $x12_partner_id,
+        private readonly ?string $payerId = null,
+        private readonly ?string $payerLevel = null,
+    ) {
         $this->encounterService = new EncounterService();
         $this->encounter = $this->encounterService->getOneByPidEid($this->pid, $this->encounter_id);
         $this->getProcsAndDiags($this->pid, $this->encounter_id);
@@ -297,6 +303,8 @@ class Claim
     public function loadPayerInfo(&$billrow)
     {
         global $sl_err;
+        // Subclasses can load coverage directly without calling the claim constructor.
+        $selectedLevel = $this->payerLevel ?? null;
         $encounter_date = substr((string) $this->encounter['date'], 0, 10);
 
         // Create the $payers array.  This contains data for all insurances
@@ -327,6 +335,7 @@ class Claim
                     $drow['provider'] == $billrow['payer_id']
                     || empty($billrow['payer_id'])
                 )
+                && ($selectedLevel === null || $selectedLevel === $drow['type'])
                 && empty($this->payers[0]['data'])
             ) {
                 $ins = 0;
@@ -340,6 +349,11 @@ class Claim
             $this->payers[$ins]['object']  = $orow;
         }
 
+        // A selection that went stale must not silently bill a different subscriber.
+        if ($selectedLevel !== null && !isset($this->payers[0]['data'])) {
+            throw new \UnexpectedValueException('Selected insurance is unavailable for the service date. Review coverage before billing.');
+        }
+
         // if the claim was previously billed to another insurance
         // that has now been removed from the patient's insurance data
         // then we need to skip this for validation of the claim in the
@@ -348,11 +362,8 @@ class Claim
             array_shift($this->payers);
         }
 
-        // This kludge hands most cases of a rare ambiguous situation, where
-        // the primary insurance company is the same as the secondary.  It seems
-        // nobody planned for that!
-        //
-        for ($i = 1; $i < count($this->payers); ++$i) {
+        // Only legacy callers without a selection need the processing-date heuristic.
+        for ($i = 1; $selectedLevel === null && $i < count($this->payers); ++$i) {
             if (
                 $billrow['process_date'] &&
                 $this->payers[0]['data']['provider'] == $this->payers[$i]['data']['provider']
