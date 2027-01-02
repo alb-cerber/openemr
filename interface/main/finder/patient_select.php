@@ -412,7 +412,7 @@ if ($popup) {
 <table>
 <tr>
 <?php
-if ($result) {
+if (is_iterable($result)) {
     foreach ($result as $iter) {
         echo "<tr class='oneresult' id='" . attr($iter['pid']) . "'>";
         echo  "<td class='srName'>" . text($iter['lname'] . ", " . $iter['fname']) . "</td>\n";

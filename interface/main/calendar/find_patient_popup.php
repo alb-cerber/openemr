@@ -221,7 +221,7 @@ if ($searchby !== '' && $searchparm !== '') {
 
         <?php if (!$isSearch) : ?>
             <div id="searchstatus"><?php echo xlt('Enter your search criteria above'); ?></div>
-        <?php elseif (!is_countable($result)) : ?>
+        <?php elseif (!is_array($result) || $result === []) : ?>
             <div id="searchstatus" class="alert alert-danger rounded-0"><?php echo xlt('No records found. Please expand your search criteria.'); ?>
                 <br />
                 <!--VicarePlus :: If pflag is set the new patient create link will not be displayed -->
@@ -237,11 +237,10 @@ if ($searchby !== '' && $searchparm !== '') {
             </div>
         <?php elseif (count($result) >= 100) : ?>
             <div id="searchstatus" class="alert alert-danger rounded-0"><?php echo xlt('More than 100 records found. Please narrow your search criteria.'); ?></div>
-        <?php elseif (count($result) < 100) : ?>
-            <div id="searchstatus" class="alert alert-success rounded-0"><?php echo text(count(is_array($result) ? $result : [])) . ' '; ?><?php echo xlt('records found.'); ?></div>
+        <?php else : ?>
+            <div id="searchstatus" class="alert alert-success rounded-0"><?php echo text((string) count($result)) . ' '; ?><?php echo xlt('records found.'); ?></div>
         <?php endif; ?>
 
-        <?php if (isset($result)) : ?>
             <table class="table table-sm">
                 <thead id="searchResultsHeader" class="head">
                 <tr>
@@ -256,7 +255,7 @@ if ($searchby !== '' && $searchparm !== '') {
                 </thead>
                 <tbody id="searchResults">
                 <?php
-                if (is_countable($result)) {
+                if (is_array($result)) {
                     foreach ($result as $iter) {
                         $iterpid = $iter['pid'];
                         $iterlname = $iter['lname'];
@@ -289,8 +288,6 @@ if ($searchby !== '' && $searchparm !== '') {
                 ?>
                 </tbody>
             </table>
-
-        <?php endif; ?>
 
         <script>
 

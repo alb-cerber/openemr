@@ -297,17 +297,17 @@ if (!isset($_GET['render_group_assignments'])) {
                     </div>
                 </nav>
                 <div class="">
-                    <?php if (!is_countable($result)) : ?>
+                    <?php if (!is_countable($result) || count($result) === 0) : ?>
                         <div id="searchstatus" class="alert alert-danger m-1 p-1 rounded-0"><?php echo xlt('No records found. Please expand your search criteria.'); ?><br />
                         </div>
                     <?php elseif (count($result) >= 1000) : ?>
                         <div id="searchstatus" class="alert alert-danger m-1 p-1 rounded-0"><?php echo xlt('More than 1000 records found. Please narrow your search criteria.'); ?></div>
                     <?php else : ?>
-                        <div id="searchstatus" class="alert alert-success m-1 p-1 rounded-0"><?php echo text(count($result)) . ' '; ?><?php echo xlt('records found.'); ?></div>
+                        <div id="searchstatus" class="alert alert-success m-1 p-1 rounded-0"><?php echo text((string) count($result)) . ' '; ?><?php echo xlt('records found.'); ?></div>
                     <?php endif; ?>
                     <ul id='searchResults' class='list-group mx-1'>
                         <?php
-                        if (isset($result) && is_countable($result)) {
+                        if (is_iterable($result)) {
                             foreach ($result as $pt) {
                                 $name = $pt['lname'] . ', ' . $pt['fname'] . ' ' . $pt['mname'];
                                 $this_name = attr($name);
