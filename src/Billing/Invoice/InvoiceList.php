@@ -54,25 +54,35 @@ final class InvoiceList
      */
     public static function find(string $condition, array $binds, InvoiceCategory $category, bool $fromEra = false, bool $onlyWithDebt = false): array
     {
-        $records = QueryUtils::fetchRecords(sprintf(self::QUERY, $condition), $binds);
+        $result = QueryUtils::sqlStatementThrowException(sprintf(self::QUERY, $condition), $binds);
         $rows = [];
-        // Insurance levels per patient and service date: a patient's invoices often share a date.
-        $payerCounts = [];
-        foreach ($records as $record) {
+        $count = 0;
+        // The query groups each patient's encounters together. Retain coverage lookups
+        // for that patient only, including non-adjacent visits on the same date.
+        $lastPatient = null;
+        $countsByDate = [];
+        while ($record = QueryUtils::fetchArrayFromResultSet($result)) {
+            ++$count;
             $row = [];
             foreach ($record as $column => $value) {
                 if (is_string($column)) {
                     $row[$column] = $value;
                 }
             }
-            $key = (is_scalar($row['pid'] ?? null) ? (string) $row['pid'] : '') . '|' . (is_scalar($row['date'] ?? null) ? (string) $row['date'] : '');
-            $payerCount = $payerCounts[$key] ??= self::payerCount($row);
+            if ($row['pid'] !== $lastPatient) {
+                $lastPatient = $row['pid'];
+                $countsByDate = [];
+            }
+            $payerCount = static function () use ($row, &$countsByDate): int {
+                $date = is_scalar($row['date'] ?? null) ? (string) $row['date'] : '';
+                return $countsByDate[$date] ??= self::payerCount($row);
+            };
             $listed = InvoiceListRow::fromQueryRow($row, $payerCount, $category, $fromEra, $onlyWithDebt);
             if ($listed !== null) {
                 $rows[] = $listed;
             }
         }
-        return [count($records), $rows];
+        return [$count, $rows];
     }
 
     /**

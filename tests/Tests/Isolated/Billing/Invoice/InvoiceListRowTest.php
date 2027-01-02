@@ -21,6 +21,23 @@ use PHPUnit\Framework\TestCase;
 
 final class InvoiceListRowTest extends TestCase
 {
+    public function testPaidUpInvoiceSkipsCoverageLookupUnlessTheSearchNeedsIt(): void
+    {
+        $unexpected = static function (): never {
+            self::fail('An excluded row should not fetch coverage');
+        };
+        $row = ['charges' => '12.00', 'payments' => '12.00'];
+        self::assertNull(InvoiceListRow::fromQueryRow($row, $unexpected, InvoiceCategory::Open));
+        self::assertNull(InvoiceListRow::fromQueryRow($row, $unexpected, InvoiceCategory::All, onlyWithDebt: true));
+
+        $listed = InvoiceListRow::fromQueryRow($row, static fn (): int => 1, InvoiceCategory::All);
+        self::assertNotNull($listed);
+        self::assertSame(-1, $listed->dunCount);
+        $era = InvoiceListRow::fromQueryRow($row, static fn (): int => 2, InvoiceCategory::Open, fromEra: true);
+        self::assertNotNull($era);
+        self::assertSame(-2, $era->dunCount);
+    }
+
     public function testTheBalanceNetsCopaysPaymentsAndAdjustments(): void
     {
         $row = InvoiceListRow::fromQueryRow(self::row(charges: '50.00', copays: '-10.00', payments: '0.00', adjustments: '5.00'), 0, InvoiceCategory::Open);
