@@ -203,7 +203,13 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
             $value = null;
             $valueDescription = null;
             $columnValue = $record[$mapping['column_codes']] ?? [];
-            if (!empty($columnValue)) {
+            $isPackYears = $mapping['code'] === self::SMOKING_PACKS_PER_DAY;
+            if ($isPackYears) {
+                if (!is_numeric($columnValue)) {
+                    continue;
+                }
+                $value = $columnValue;
+            } elseif (!empty($columnValue)) {
                 if (is_array($columnValue)) {
                     $codes = array_values($columnValue)[0];
                     $value = $codes['code_type'] . ':' . $codes['code'];
@@ -215,7 +221,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
                 $value = $record[$mapping['column']];
             }
             // no value means we skip this observation as value is a required field
-            if (empty($value)) {
+            if (!$isPackYears && empty($value)) {
                 continue;
             }
             if (empty($uuidMappings[$code])) {

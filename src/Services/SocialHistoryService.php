@@ -153,11 +153,9 @@ class SocialHistoryService extends BaseService
                 $record[self::COLUMN_SMOKING_STATUS_CODES] = $this->addCoding($listOption['codes']);
             }
         }
-        if (!empty($tobacco[SmokingStatusType::COLUMN_TOBACCO_INDEX_SMOKING_PACK_COUNT])) {
-            $record[self::COLUMN_SMOKING_PACKS_PER_DAY] = 0;
-            if (!empty($listOption['codes'])) {
-                $record[self::COLUMN_SMOKING_PACKS_PER_DAY] = intval($tobacco[SmokingStatusType::COLUMN_TOBACCO_INDEX_SMOKING_PACK_COUNT]) ?? 0;
-            }
+        $packYears = $tobacco[SmokingStatusType::COLUMN_TOBACCO_INDEX_SMOKING_PACK_COUNT] ?? '';
+        if (is_numeric($packYears) && is_finite((float) $packYears) && $packYears >= 0) {
+            $record[self::COLUMN_SMOKING_PACKS_PER_DAY] = $packYears;
         }
 
         return $record;
