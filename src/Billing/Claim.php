@@ -303,6 +303,8 @@ class Claim
     public function loadPayerInfo(&$billrow)
     {
         global $sl_err;
+        // Subclasses can load coverage directly without calling the claim constructor.
+        $selectedLevel = $this->payerLevel ?? null;
         $encounter_date = substr((string) $this->encounter['date'], 0, 10);
 
         // Create the $payers array.  This contains data for all insurances
@@ -333,7 +335,7 @@ class Claim
                     $drow['provider'] == $billrow['payer_id']
                     || empty($billrow['payer_id'])
                 )
-                && ($this->payerLevel === null || $this->payerLevel === $drow['type'])
+                && ($selectedLevel === null || $selectedLevel === $drow['type'])
                 && empty($this->payers[0]['data'])
             ) {
                 $ins = 0;
@@ -348,7 +350,7 @@ class Claim
         }
 
         // A selection that went stale must not silently bill a different subscriber.
-        if ($this->payerLevel !== null && !isset($this->payers[0]['data'])) {
+        if ($selectedLevel !== null && !isset($this->payers[0]['data'])) {
             throw new \UnexpectedValueException('Selected insurance is unavailable for the service date. Review coverage before billing.');
         }
 
@@ -361,7 +363,7 @@ class Claim
         }
 
         // Only legacy callers without a selection need the processing-date heuristic.
-        for ($i = 1; $this->payerLevel === null && $i < count($this->payers); ++$i) {
+        for ($i = 1; $selectedLevel === null && $i < count($this->payers); ++$i) {
             if (
                 $billrow['process_date'] &&
                 $this->payers[0]['data']['provider'] == $this->payers[$i]['data']['provider']
