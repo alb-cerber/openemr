@@ -874,6 +874,25 @@ final class X125010837PTest extends TestCase
         );
     }
 
+    public function testSecondaryClaimDoesNotAttributeAnotherCompanysNumberToThePrimary(): void
+    {
+        $this->postThePrimarysPayment();
+        $this->setTheRemitsClaimNumber('ICN2026090100');
+        // The posting level is primary throughout. A named, different company
+        // conflicts with the primary policy. A company-neutral session does not.
+        foreach ([self::SECONDARY, 0, self::PRIMARY] as $company) {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE ar_session SET payer_id = ? WHERE session_id = ?',
+                [$company, self::SESSION]
+            );
+            [$segments, $edicount] = $this->generate(self::SECONDARY);
+            $this->assertTransactionIsWellFormed($segments, $edicount);
+            $expected = $company === self::SECONDARY ? [] : ['REF*F8*ICN2026090100'];
+            $numbers = array_filter($segments, static fn (string $segment): bool => str_starts_with($segment, 'REF*F8*'));
+            $this->assertSame($expected, array_values($numbers));
+        }
+    }
+
     public function testANumberFromAnotherPayersRemitIsNotSent(): void
     {
         // Posted as the primary's, but under a session for the payer that was primary before.
