@@ -304,7 +304,7 @@ class PrescriptionService extends BaseService
                     lists.comments AS 'note',
                     pid AS patient_id,
                     issues_encounter.issues_encounter_encounter AS encounter,
-                    users.id AS provider_id,
+                    issue_authors.id AS provider_id,
                     NULL AS drug_uuid,
                     lists_medication.drug_dosage_instructions,
                     NULL AS quantity,
@@ -326,7 +326,18 @@ class PrescriptionService extends BaseService
                 FROM
                     lists
                 LEFT JOIN
-                    users ON users.username = lists.user
+                    (
+                        -- Missing or shared usernames cannot identify a practitioner.
+                        -- Keep the issue, but only attach an unambiguous account.
+                        SELECT
+                            username,
+                            MIN(id) AS id
+                        FROM users
+                        WHERE username REGEXP '[^[:space:]]'
+                        GROUP BY username
+                        HAVING COUNT(*) = 1
+                    ) issue_authors
+                    ON issue_authors.username = lists.user
                 LEFT JOIN
                     lists_medication ON lists_medication.list_id = lists.id
                 LEFT JOIN
