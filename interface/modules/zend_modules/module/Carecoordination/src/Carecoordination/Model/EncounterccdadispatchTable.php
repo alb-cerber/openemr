@@ -1429,7 +1429,13 @@ class EncounterccdadispatchTable
                         l.reaction, l.diagnosis, l.diagnosis AS code, author.id AS provenance_updated_by, l.modifydate
                         FROM lists AS l
                         LEFT JOIN list_options AS lo ON lo.list_id = ? AND lo.option_id = l.severity_al
-                        left join users author ON l.user = author.username
+                        LEFT JOIN (
+                            SELECT username, MIN(id) AS id
+                            FROM users
+                            WHERE username REGEXP '[^[:space:]]'
+                            GROUP BY username
+                            HAVING COUNT(*) = 1
+                        ) author ON l.user = author.username
                         WHERE l.type = ? AND l.pid = ?";
         $res = QueryUtils::fetchRecords($query, ['severity_ccda', 'allergy', $pid]);
 
