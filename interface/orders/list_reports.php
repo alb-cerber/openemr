@@ -481,7 +481,7 @@ function doWait(e){
             }
 
             if (!empty($form_to_date)) {
-                $where .= " AND po.date_ordered <= ?";
+                $where .= " AND po.date_ordered < DATE_ADD(?, INTERVAL 1 DAY)";
                 $sqlBindArray[] = $form_to_date;
             }
 
