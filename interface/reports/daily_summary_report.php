@@ -374,12 +374,12 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
                                         <td>
                                             <?php
                                             if (isset($information['payments']) || isset($information['paidAmount'])) {
-                                                $dueAmount = number_format(floatval(str_replace(",", "", ($information['payments'] ?? ''))) - floatval(str_replace(",", "", ($information['paidAmount'] ?? ''))), 2);
+                                                $dueAmount = round(floatval(str_replace(",", "", ($information['payments'] ?? ''))) - floatval(str_replace(",", "", ($information['paidAmount'] ?? ''))), 2);
                                             } else {
-                                                $dueAmount = number_format(0, 2);
+                                                $dueAmount = 0;
                                             }
 
-                                            echo text($dueAmount);
+                                            echo text(number_format($dueAmount, 2));
                                             ?>
                                         </td>
                                     </tr>
