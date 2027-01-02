@@ -3009,6 +3009,11 @@ class EncounterccdadispatchTable
             $tobacco = explode('|', $row['tobacco'] ?? '');
             $status_code = (new CarecoordinationTable())->getListCodes($tobacco[3] ?? '', 'smoking_status');
             $status_code = str_replace("SNOMED-CT:", "", $status_code);
+            // The current-use flag alone cannot distinguish daily from some-day smoking.
+            $use = $tobacco[1] ?? '';
+            $someDay = $use === 'currenttobacco' && $status_code === '428041000124106';
+            $description = $someDay ? 'Current some day smoker' : ($arr_status[$use] ?? '');
+            $smokingCode = $someDay ? $status_code : ($arr_code[$use] ?? '');
             $provenanceRecord = [
                 'author_id' => $row['provenance_updated_by']
                 , 'time' => $row['date']
@@ -3018,12 +3023,12 @@ class EncounterccdadispatchTable
                                   <extension>" . xmlEscape(base64_encode('smoking' . $site_id . $row['id'])) . "</extension>
                                   <sha_extension>" . xmlEscape("9b56c25d-9104-45ee-9fa4-e0f3afaa01c1") . "</sha_extension>
                                   <element>" . xmlEscape('Smoking') . "</element>
-                                  <description>" . xmlEscape(($arr_status[$tobacco[1] ?? ''] ?? '')) . "</description>
+                                  <description>" . xmlEscape($description) . "</description>
                                   <status_code>" . xmlEscape(($status_code ?: '')) . "</status_code>
                                   <status>" . xmlEscape(($snomeds_status[$tobacco[1] ?? ''] ?? '')) . "</status>
                                   <date>" . (($tobacco[2] ?? '') ? xmlEscape($this->date_format($tobacco[2])) : '') . "</date>
                                   <date_formatted>" . (($tobacco[2] ?? '') ? xmlEscape(preg_replace('/-/', '', $tobacco[2])) : '') . "</date_formatted>
-                                  <code>" . xmlEscape(($arr_code[$tobacco[1] ?? ''] ?? '')) . "</code>
+                                  <code>" . xmlEscape($smokingCode) . "</code>
                             </history_element>";
             $alcohol = explode('|', $row['alcohol'] ?? '');
             $social_history .= "<history_element>" . $provenanceXml . "
